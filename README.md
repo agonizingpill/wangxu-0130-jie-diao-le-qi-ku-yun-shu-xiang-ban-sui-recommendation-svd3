@@ -40,3 +40,12 @@ python3 -m app call plan-tour-cases --body '{"tour": "tour-winter", "performer":
 ```
 
 确认数据的在线传播时，查询 `inspect-recommendation` 可读取持久化回执。
+
+### 装车单与凭单提货
+
+`dispatch-case-order` 为一件乐器签收装车单，记录最初定下的箱号；之后 `pickup-case-order` 凭单提货。若晚到的报损记录点名原箱，提货时自动换一只同乐器的完好箱，两只核准箱都损坏则停止装车。提货重试不重复换箱，`inspect-case-order` 始终查得到最初签收的箱号。
+
+```sh
+python3 -m app call dispatch-case-order --role operator --body '{"order":"order-1","tour":"tour-winter","performer":"岑号","instrument":"horn-7","vehicle_limit_kg":40}'
+python3 -m app call pickup-case-order --role operator --body '{"order":"order-1"}'
+```

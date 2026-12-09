@@ -4,9 +4,11 @@ from hashlib import blake2b
 import re
 import unicodedata
 
-from domain.contract import require_bool, require_text, require_int
+from domain.contract import require_bool, require_text, require_int, equivalent_revision
 from domain import instruments as instruments_module
 from runtime.errors import BusinessError
+
+_INSTRUMENT_COLUMNS = ("tour_key", "family", "weight", "rank", "score")
 
 
 def derive(conn, instrument_key, shell, capacity, instruments):
@@ -27,7 +29,12 @@ def read_live(conn, reference):
     if row is None or row["withdrawn"]:
         return None
     instruments = instruments_module.read_live(conn, row["instruments_ref"])
-    if instruments is None or instruments["revision"] != row["instruments_revision"]:
+    if instruments is None:
+        return None
+    if instruments["revision"] != row["instruments_revision"] and not equivalent_revision(
+        conn, "instruments_revisions", row["instruments_ref"], row["instruments_revision"],
+        instruments["revision"], _INSTRUMENT_COLUMNS,
+    ):
         return None
     return dict(row)
 

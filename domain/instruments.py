@@ -4,9 +4,11 @@ from hashlib import blake2b
 import re
 import unicodedata
 
-from domain.contract import require_bool, require_text, require_int
+from domain.contract import require_bool, require_text, require_int, equivalent_revision
 from domain import tours as tours_module
 from runtime.errors import BusinessError
+
+_TOUR_COLUMNS = ("city", "days", "rank", "score")
 
 
 def derive(conn, tour_key, family, weight, tours):
@@ -27,7 +29,11 @@ def read_live(conn, reference):
     if row is None or row["withdrawn"]:
         return None
     tours = tours_module.read_live(conn, row["tours_ref"])
-    if tours is None or tours["revision"] != row["tours_revision"]:
+    if tours is None:
+        return None
+    if tours["revision"] != row["tours_revision"] and not equivalent_revision(
+        conn, "tours_revisions", row["tours_ref"], row["tours_revision"], tours["revision"], _TOUR_COLUMNS
+    ):
         return None
     return dict(row)
 

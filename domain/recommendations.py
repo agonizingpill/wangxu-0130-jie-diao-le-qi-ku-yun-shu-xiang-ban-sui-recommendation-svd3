@@ -4,10 +4,13 @@ from hashlib import blake2b
 import re
 import unicodedata
 
-from domain.contract import require_bool, require_text, require_int
+from domain.contract import require_bool, require_text, require_int, equivalent_revision
 from domain import preferences as preferences_module
 from domain import cases as cases_module
 from runtime.errors import BusinessError
+
+_PREFERENCE_COLUMNS = ("case_key", "performer", "ease", "rank", "score")
+_CASE_COLUMNS = ("instrument_key", "shell", "capacity", "rank", "score")
 
 
 def derive(conn, preference_key, case_key, approved, preferences, cases):
@@ -28,10 +31,19 @@ def read_live(conn, reference):
     if row is None or row["withdrawn"]:
         return None
     preferences = preferences_module.read_live(conn, row["preferences_ref"])
-    if preferences is None or preferences["revision"] != row["preferences_revision"]:
+    if preferences is None:
+        return None
+    if preferences["revision"] != row["preferences_revision"] and not equivalent_revision(
+        conn, "preferences_revisions", row["preferences_ref"], row["preferences_revision"],
+        preferences["revision"], _PREFERENCE_COLUMNS,
+    ):
         return None
     cases = cases_module.read_live(conn, row["cases_ref"])
-    if cases is None or cases["revision"] != row["cases_revision"]:
+    if cases is None:
+        return None
+    if cases["revision"] != row["cases_revision"] and not equivalent_revision(
+        conn, "cases_revisions", row["cases_ref"], row["cases_revision"], cases["revision"], _CASE_COLUMNS
+    ):
         return None
     return dict(row)
 

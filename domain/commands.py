@@ -68,3 +68,9 @@ NO_REPLAY = NO_REPLAY | {'plan-tour-cases'}
 
 
 OPERATIONS['report-case-damage'] = (tour_freight.mark_damage, TEAM)
+OPERATIONS['dispatch-case-order'] = (tour_freight.dispatch_case_order, TEAM)
+OPERATIONS['pickup-case-order'] = (tour_freight.pickup_case_order, TEAM)
+OPERATIONS['inspect-case-order'] = (tour_freight.inspect_case_order, ALL)
+NO_REPLAY = NO_REPLAY | {
+    'dispatch-case-order', 'pickup-case-order', 'inspect-case-order',
+}
